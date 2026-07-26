@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SentimentX Advanced — Twitter NLP Lab</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='index.css') }}"
+    />
+  </head>
+  <body>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="wrap">
+      <!-- Header -->
+      <header>
+        <div class="logo-mark">𝕏</div>
+        <div class="logo-txt">
+          Sentiment<span>X</span>
+          <span style="font-size: 13px; font-weight: 400; color: var(--muted)"
+            >Advanced</span
+          >
+        </div>
+        <div class="header-pills">
+          <span class="pill">NLP Engine v2</span>
+          <span class="pill">Emotion Detection</span>
+          <span class="pill">Sarcasm Analysis</span>
+          <span class="pill live">● Live</span>
+        </div>
+      </header>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('single', this)">
+          🔍 Single Tweet
+        </button>
+        <button class="tab" onclick="switchTab('batch', this)">
+          📦 Batch (30)
+        </button>
+        <button class="tab" onclick="switchTab('compare', this)">
+          ⚖️ Compare
+        </button>
+        <button class="tab" onclick="switchTab('history', this)">
+          🕑 History
+        </button>
+      </div>
+
+      <!-- ═══════ SINGLE ═══════ -->
+      <div id="panel-single" class="panel active">
+        <div
+          style="
+            font-size: 10px;
+            color: var(--muted);
+            font-family: &quot;Space Mono&quot;, monospace;
+            margin-bottom: 10px;
+          "
+        >
+          // try a sample →
+        </div>
+        <div class="samples-row">
+          <span class="sample" onclick="setSample(this)"
+            >Just got my dream job offer 🎉 Absolutely incredible day!</span
+          >
+          <span class="sample" onclick="setSample(this)"
+            >This app keeps crashing every 5 minutes. Absolutely terrible
+            support 😡</span
+          >
+          <span class="sample" onclick="setSample(this)"
+            >The quarterly report shows moderate growth. Analyst outlook remains
+            cautious.</span
+          >
+          <span class="sample" onclick="setSample(this)"
+            >Oh GREAT, another update that broke everything. Totally brilliant
+            work 👎</span
+          >
+          <span class="sample" onclick="setSample(this)"
+            >Loving the new AI features! Fast, reliable and genuinely impressive
+            ✨🚀</span
+          >
+          <span class="sample" onclick="setSample(this)"
+            >Can't believe how devastating this loss feels. Heartbroken for the
+            community 💔</span
+          >
+        </div>
+
+        <div class="input-card">
+          <div class="input-label">// tweet text</div>
+          <textarea
+            id="tweet-input"
+            rows="4"
+            placeholder="Paste a tweet or type something… supports hashtags #nlp @mentions and emojis 🔥"
+            maxlength="560"
+            oninput="updateCount()"
+          ></textarea>
+          <div class="input-footer">
+            <span class="char-count" id="char-count">0 / 280</span>
+            <div style="display: flex; gap: 8px">
+              <button class="btn btn-outline" onclick="clearAll()">
+                Clear
+              </button>
+              <button
+                class="btn btn-primary"
+                id="analyze-btn"
+                onclick="analyze()"
+              >
+                Analyze →
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="result" class="hidden"></div>
+      </div>
+
+      <!-- ═══════ BATCH ═══════ -->
+      <div id="panel-batch" class="panel">
+        <div class="input-card">
+          <div class="input-label">// one tweet per line — max 30</div>
+          <textarea
+            id="batch-input"
+            rows="8"
+            placeholder="Paste tweets here, one per line...
+Example:
+I love this new feature! Amazing work 🔥
+The server keeps going down. Frustrating experience.
+Just read the quarterly report. Numbers look stable."
+          ></textarea>
+          <div class="input-footer">
+            <span class="char-count" id="batch-count">0 tweets</span>
+            <button
+              class="btn btn-primary"
+              id="batch-btn"
+              onclick="batchAnalyze()"
+            >
+              Analyze All →
+            </button>
+          </div>
+        </div>
+        <div id="batch-result" class="hidden"></div>
+      </div>
+
+      <!-- ═══════ COMPARE ═══════ -->
+      <div id="panel-compare" class="panel">
+        <div class="compare-inputs">
+          <div class="input-card">
+            <div class="input-label">// tweet A</div>
+            <textarea id="cmp-a" rows="4" placeholder="First tweet…"></textarea>
+          </div>
+          <div class="input-card">
+            <div class="input-label">// tweet B</div>
+            <textarea
+              id="cmp-b"
+              rows="4"
+              placeholder="Second tweet…"
+            ></textarea>
+          </div>
+        </div>
+        <div style="margin-bottom: 20px">
+          <button
+            class="btn btn-primary"
+            id="compare-btn"
+            onclick="doCompare()"
+          >
+            Compare Sentiments →
+          </button>
+        </div>
+        <div id="compare-result" class="hidden"></div>
+      </div>
+
+      <!-- ═══════ HISTORY ═══════ -->
+      <div id="panel-history" class="panel">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+          "
+        >
+          <span
+            style="
+              font-family: &quot;Space Mono&quot;, monospace;
+              font-size: 11px;
+              color: var(--muted);
+            "
+            >// recent analyses (this session)</span
+          >
+          <button
+            class="btn btn-outline"
+            style="font-size: 12px; padding: 6px 16px"
+            onclick="loadHistory()"
+          >
+            ↻ Refresh
+          </button>
+        </div>
+        <div id="hist-list"></div>
+      </div>
+    </div>
+    <!-- /wrap -->
+
+    <script>
+      // ── Tab switching ──────────────────────────────────────────────────────────
+      function switchTab(name, btn) {
+        document
+          .querySelectorAll(".tab")
+          .forEach((t) => t.classList.remove("active"));
+        document
+          .querySelectorAll(".panel")
+          .forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("panel-" + name).classList.add("active");
+        if (name === "history") loadHistory();
+      }
+
+      // ── Helpers ────────────────────────────────────────────────────────────────
+      function setSample(el) {
+        document.getElementById("tweet-input").value = el.textContent.trim();
+        updateCount();
+      }
+      function updateCount() {
+        const v = document.getElementById("tweet-input").value.length;
+        const el = document.getElementById("char-count");
+        el.textContent = v + " / 280";
+        el.className = "char-count" + (v > 250 ? " warn" : "");
+      }
+      document
+        .getElementById("batch-input")
+        .addEventListener("input", function () {
+          const n = this.value.split("\n").filter((l) => l.trim()).length;
+          document.getElementById("batch-count").textContent =
+            n + " tweet" + (n !== 1 ? "s" : "");
+        });
+      function clearAll() {
+        document.getElementById("tweet-input").value = "";
+        document.getElementById("result").classList.add("hidden");
+        updateCount();
+      }
+      function sentClass(label) {
+        return label.replace(/\s+/g, "-");
+      }
+      function colorForSentiment(label) {
+        if (label.includes("Positive")) return "var(--pos)";
+        if (label.includes("Negative")) return "var(--neg)";
+        return "var(--neu)";
+      }
+
+      // ── SINGLE ANALYZE ─────────────────────────────────────────────────────────
+      async function analyze() {
+        const text = document.getElementById("tweet-input").value.trim();
+        if (!text) return;
+        const btn = document.getElementById("analyze-btn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span>Analyzing…';
+        try {
+          const res = await fetch("/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+          });
+          const d = await res.json();
+          renderResult(d);
+        } catch (e) {
+          alert("Error: " + e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "Analyze →";
+        }
+      }
+
+      function renderResult(d) {
+        const el = document.getElementById("result");
+        el.classList.remove("hidden");
+        const s = d.stats;
+        const sc = sentClass(d.sentiment);
+        const isPos = d.sentiment.includes("Positive");
+        const barClass = isPos
+          ? "pos"
+          : d.sentiment.includes("Negative")
+            ? "neg"
+            : "neu";
+        const color = colorForSentiment(d.sentiment);
+
+        // Emotions HTML
+        const emotionsHTML = d.emotions.length
+          ? d.emotions
+              .map(
+                (e) => `
+      <div class="emo-card">
+        <div class="emo-head">
+          <span class="emo-icon">${e.emoji}</span>
+          <span class="emo-name" style="color:${e.color}">${e.emotion}</span>
+        </div>
+        <div class="emo-bar-track">
+          <div class="emo-bar" style="width:${e.pct}%;background:${e.color}"></div>
+        </div>
+        <div class="emo-pct">${e.pct}%</div>
+      </div>`,
+              )
+              .join("")
+          : '<span style="color:var(--muted);font-size:12px;font-family:Space Mono,monospace">No strong emotion signals detected.</span>';
+
+        // Keywords
+        const kwHTML = d.keywords
+          .map(
+            (k) => `
+    <div class="kw ${k.type}">
+      ${escH(k.word)}
+      <span class="kw-score">×${k.count} · ${k.tfidf}</span>
+    </div>`,
+          )
+          .join("");
+
+        // Word cloud
+        const wcHTML = d.word_cloud
+          .map(
+            (w) =>
+              `<span class="wc-word ${w.type}" style="font-size:${w.size}px;opacity:${0.4 + ((w.size - 12) / 36) * 0.6}">${escH(w.word)}</span>`,
+          )
+          .join("");
+
+        // Contribution chart
+        const maxC = d.contributions.reduce(
+          (m, c) => Math.max(m, Math.abs(c.contribution)),
+          0.01,
+        );
+        const contribHTML = d.contributions
+          .map((c) => {
+            const pct = (Math.abs(c.contribution) / maxC) * 100;
+            const col = c.contribution > 0 ? "var(--pos)" : "var(--neg)";
+            return `<div class="contrib-row">
+      <div class="contrib-word">${escH(c.word)}</div>
+      <div class="contrib-bar-wrap">
+        <div class="contrib-bar" style="width:${pct}%;background:${col}"></div>
+      </div>
+      <div class="contrib-val" style="color:${col}">${c.contribution > 0 ? "+" : ""}${c.contribution}</div>
+    </div>`;
+          })
+          .join("");
+
+        // Tones
+        const tonesHTML = d.tones
+          .map((t) => `<span class="tag tone">${t}</span>`)
+          .join("");
+
+        // Sarcasm
+        const sarc = d.sarcasm;
+        const sarcColor = sarc.detected ? "var(--neg)" : "var(--muted)";
+        const sarcLabel = sarc.detected
+          ? "⚠️ Likely Sarcastic"
+          : "Likely Sincere";
+
+        // Hashtags / mentions / emojis
+        const tagHTML =
+          [
+            ...s.hashtags.map(
+              (h) => `<span class="tag hash">#${escH(h)}</span>`,
+            ),
+            ...s.mentions.map(
+              (m) => `<span class="tag ment">@${escH(m)}</span>`,
+            ),
+            ...s.emojis.map((e) => `<span class="tag emoj">${e}</span>`),
+          ].join("") ||
+          '<span style="color:var(--muted);font-size:12px;font-family:Space Mono,monospace">none</span>';
+
+        el.innerHTML = `
+    <!-- TOP ROW -->
+    <div class="res-top">
+      <!-- Score card -->
+      <div class="score-card">
+        <div class="sent-emoji">${d.emoji}</div>
+        <div class="sent-label ${sc.split("-").join(" ")}" style="color:${color}">${d.sentiment}</div>
+        <div class="valence-wrap">
+          <div class="bar-label"><span>Confidence</span><span>${d.confidence}%</span></div>
+          <div class="bar-track"><div class="bar-fill ${barClass}" style="width:${d.confidence}%"></div></div>
+        </div>
+        <div class="valence-wrap">
+          <div class="bar-label"><span>Valence</span><span>${d.valence > 0 ? "+" : ""}${d.valence}</span></div>
+          <div class="bar-track">
+            <div class="bar-fill ${barClass}" style="width:${Math.abs(d.valence) * 100}%;margin-left:${d.valence < 0 ? "auto" : "0"}"></div>
+          </div>
+        </div>
+        <div class="raw-badge">raw: ${d.raw_score > 0 ? "+" : ""}${d.raw_score}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center">${tonesHTML}</div>
+      </div>
+
+      <!-- Right side stats -->
+      <div class="stats-right">
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-t">Topic</div>
+            <div class="stat-v acc" style="font-size:18px">${d.topic}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-t">Words</div>
+            <div class="stat-v" style="color:var(--text)">${s.total_words} <span style="font-size:12px;font-weight:400;color:var(--muted)">(${s.unique_words} unique)</span></div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-t">Positive Words</div>
+            <div class="stat-v pos">${s.positive_words}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-t">Negative Words</div>
+            <div class="stat-v neg">${s.negative_words}</div>
+          </div>
+        </div>
+        <!-- Meters -->
+        <div class="meter-grid">
+          <div class="meter-card">
+            <div class="meter-title">Subjectivity</div>
+            <div class="meter-val" style="color:var(--accent2)">${d.subjectivity.score}%</div>
+            <div class="meter-lbl">${d.subjectivity.label}</div>
+            <div class="gauge"><div class="gauge-fill" style="width:${d.subjectivity.score}%;background:var(--accent2)"></div></div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-title">Readability</div>
+            <div class="meter-val" style="color:var(--accent)">${d.readability.score}</div>
+            <div class="meter-lbl">${d.readability.level} · ${d.readability.words_per_sentence} w/sent</div>
+            <div class="gauge"><div class="gauge-fill" style="width:${d.readability.score}%;background:var(--accent)"></div></div>
+          </div>
+        </div>
+        <!-- Sarcasm -->
+        <div class="stat-box full">
+          <div class="stat-t">Sarcasm Detection</div>
+          <div class="sarcasm-wrap">
+            <svg class="sarcasm-dial" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="28" fill="none" stroke="var(--border)" stroke-width="6"/>
+              <circle cx="32" cy="32" r="28" fill="none" stroke="${sarcColor}" stroke-width="6"
+                stroke-dasharray="${sarc.probability * 1.759} 175.9"
+                stroke-dashoffset="44" stroke-linecap="round"/>
+              <text x="32" y="37" text-anchor="middle" fill="${sarcColor}"
+                font-family="Space Mono,monospace" font-size="12" font-weight="700">${sarc.probability}%</text>
+            </svg>
+            <div class="sarcasm-info">
+              <h3 style="color:${sarcColor}">${sarcLabel}</h3>
+              <p>${sarc.signals} sarcasm signal${sarc.signals !== 1 ? "s" : ""} detected</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMOTIONS -->
+    <div class="section">
+      <div class="section-title">🧠 Plutchik Emotion Analysis</div>
+      <div class="emotion-grid">${emotionsHTML}</div>
+    </div>
+
+    <!-- WORD CLOUD -->
+    <div class="section">
+      <div class="section-title">☁️ Word Cloud</div>
+      <div id="word-cloud">${wcHTML}</div>
+    </div>
+
+    <!-- KEYWORDS (TF-IDF) + CONTRIBUTIONS side by side -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div class="section" style="margin-bottom:0">
+        <div class="section-title">🔑 TF-IDF Keywords</div>
+        <div class="kw-list">${kwHTML}</div>
+      </div>
+      <div class="section" style="margin-bottom:0">
+        <div class="section-title">📊 Word Contributions</div>
+        <div id="contrib-chart">${contribHTML || '<span style="color:var(--muted);font-size:12px">No sentiment words found.</span>'}</div>
+      </div>
+    </div>
+
+    <!-- META TAGS -->
+    <div class="section">
+      <div class="section-title">🏷️ Extracted Meta</div>
+      <div class="tag-row">${tagHTML}</div>
+    </div>
+  `;
+      }
+
+      // ── BATCH ──────────────────────────────────────────────────────────────────
+      async function batchAnalyze() {
+        const raw = document.getElementById("batch-input").value.trim();
+        const tweets = raw
+          .split("\n")
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (!tweets.length) return;
+        const btn = document.getElementById("batch-btn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span>Analyzing…';
+        try {
+          const res = await fetch("/batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tweets }),
+          });
+          const d = await res.json();
+          renderBatch(d);
+        } catch (e) {
+          alert("Error: " + e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "Analyze All →";
+        }
+      }
+
+      function renderBatch(d) {
+        const el = document.getElementById("batch-result");
+        el.classList.remove("hidden");
+        const sm = d.summary;
+        const c = sm.counts;
+
+        const emoHTML = sm.top_emotions
+          .map(
+            (e) =>
+              `<span class="tag" style="background:${e.color}22;color:${e.color};border:1px solid ${e.color}44">${e.emoji} ${e.emotion}</span>`,
+          )
+          .join("");
+
+        el.innerHTML = `
+    <div class="summary-strip">
+      <div class="sum-box"><div class="sum-n vp">${c["Very Positive"] || 0}</div><div class="sum-l">Very Positive</div></div>
+      <div class="sum-box"><div class="sum-n p">${c["Positive"] || 0}</div><div class="sum-l">Positive</div></div>
+      <div class="sum-box"><div class="sum-n neu">${c["Neutral"] || 0}</div><div class="sum-l">Neutral</div></div>
+      <div class="sum-box"><div class="sum-n n">${c["Negative"] || 0}</div><div class="sum-l">Negative</div></div>
+      <div class="sum-box"><div class="sum-n vn">${c["Very Negative"] || 0}</div><div class="sum-l">Very Negative</div></div>
+    </div>
+    <div class="section" style="margin-bottom:16px">
+      <div class="section-title">📈 Batch Summary</div>
+      <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+        <div>
+          <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:4px">OVERALL MOOD</div>
+          <div style="font-size:20px;font-weight:800;color:${colorForSentiment(sm.overall_mood)}">${sm.overall_mood}</div>
+        </div>
+        <div>
+          <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:4px">AVG VALENCE</div>
+          <div style="font-size:20px;font-weight:800;color:${sm.avg_valence > 0 ? "var(--pos)" : sm.avg_valence < 0 ? "var(--neg)" : "var(--neu)"}">${sm.avg_valence > 0 ? "+" : ""}${sm.avg_valence}</div>
+        </div>
+        <div>
+          <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:6px">TOP EMOTIONS</div>
+          <div class="tag-row">${emoHTML}</div>
+        </div>
+      </div>
+    </div>
+    <div class="batch-results">
+      ${d.results
+        .map(
+          (r, i) => `
+        <div class="batch-item">
+          <div class="bi-emoji">${r.emoji}</div>
+          <div class="bi-text">${escH(r.text)}</div>
+          <div class="bi-meta">
+            <span class="bi-badge ${sentClass(r.sentiment)}">${r.sentiment}</span>
+            <span class="bi-topic">${r.topic}</span>
+            <span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted)">${r.confidence}% conf</span>
+            ${r.sarcasm_prob > 40 ? `<span class="bi-badge" style="background:rgba(244,69,110,.12);color:var(--neg)">⚠️ sarcasm?</span>` : ""}
+          </div>
+        </div>`,
+        )
+        .join("")}
+    </div>`;
+      }
+
+      // ── COMPARE ────────────────────────────────────────────────────────────────
+      async function doCompare() {
+        const a = document.getElementById("cmp-a").value.trim();
+        const b = document.getElementById("cmp-b").value.trim();
+        if (!a || !b) {
+          alert("Enter text in both fields.");
+          return;
+        }
+        const btn = document.getElementById("compare-btn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spin"></span>Comparing…';
+        try {
+          const res = await fetch("/compare", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ texts: [a, b] }),
+          });
+          const d = await res.json();
+          renderCompare(d);
+        } catch (e) {
+          alert("Error: " + e.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = "Compare Sentiments →";
+        }
+      }
+
+      function renderCompare(d) {
+        const el = document.getElementById("compare-result");
+        el.classList.remove("hidden");
+        el.innerHTML = `<div class="compare-results">
+    ${d.comparisons
+      .map((c, i) => {
+        const color = colorForSentiment(c.sentiment);
+        const valPct = Math.abs(c.valence) * 100;
+        const isPos = c.valence >= 0;
+        const emoTxt = c.top_emotion
+          ? `${c.top_emotion.emoji} ${c.top_emotion.emotion} (${c.top_emotion.pct}%)`
+          : "—";
+        return `<div class="compare-card">
+        <div style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:12px">TWEET ${String.fromCharCode(65 + i)}</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5">${escH(c.text)}</div>
+        <div class="cmp-emoji">${c.emoji}</div>
+        <div class="cmp-sent" style="color:${color}">${c.sentiment}</div>
+        <div class="cmp-val">Confidence: ${c.confidence}% · Valence: ${c.valence > 0 ? "+" : ""}${c.valence}</div>
+        <div class="cmp-emo">Top emotion: ${emoTxt}</div>
+        <div class="valence-bar">
+          <div class="vb-mid"></div>
+          ${
+            isPos
+              ? `<div class="vb-pos" style="width:${valPct / 2}%;transform:scaleX(1)"></div>`
+              : `<div class="vb-neg" style="width:${valPct / 2}%;transform:scaleX(1)"></div>`
+          }
+        </div>
+      </div>`;
+      })
+      .join("")}
+  </div>`;
+      }
+
+      // ── HISTORY ────────────────────────────────────────────────────────────────
+      async function loadHistory() {
+        try {
+          const res = await fetch("/history");
+          const d = await res.json();
+          const el = document.getElementById("hist-list");
+          if (!d.history.length) {
+            el.innerHTML =
+              '<div style="color:var(--muted);font-family:Space Mono,monospace;font-size:12px;padding:20px">No analyses yet this session.</div>';
+            return;
+          }
+          const emoMap = {
+            "Very Positive": "🤩",
+            Positive: "😊",
+            Neutral: "😐",
+            Negative: "😡",
+            "Very Negative": "😤",
+          };
+          el.innerHTML = `<div class="hist-list">${d.history
+            .map((h) => {
+              const color = colorForSentiment(h.sentiment);
+              const ts = new Date(h.timestamp).toLocaleTimeString();
+              return `<div class="hist-item">
+        <div class="hist-sent">${emoMap[h.sentiment] || "😐"}</div>
+        <div class="hist-text">${escH(h.text)}</div>
+        <div style="flex-shrink:0;text-align:right">
+          <div class="hist-valence" style="color:${color}">${h.sentiment}</div>
+          <div class="hist-meta">${ts}</div>
+        </div>
+      </div>`;
+            })
+            .join("")}</div>`;
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function escH(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+    </script>
+  </body>
+</html>
